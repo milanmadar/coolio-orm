@@ -1774,4 +1774,12 @@ class QueryBuilder extends DoctrineQueryBuilder
         return $this->orm->pgArrResult($val);
     }
 
+    /**
+     * @return ORM
+     */
+    public function getORM(): ORM
+    {
+        return $this->orm;
+    }
+
 }
