@@ -364,4 +364,58 @@ class GeoUtilsTest extends TestCase
 
         $this->assertEquals($length, $dist);
     }
+
+    public function testGetUtmSridFromWGS()
+    {
+        $wgsLat = 47.50886240725931;
+        $wgsLon = 19.097313859607482;
+        $regionalSrid = Geo\Utils::getUtmSridFromWGS($wgsLon, $wgsLat);
+        $this->assertEquals(32634, $regionalSrid);
+    }
+
+    public function testGetBoundingPolygon_Polygon()
+    {
+        $db = ORM::instance()->getDbByUrl($_ENV['DB_POSTGRES_DB1']);
+
+        $srid = 4326;
+        $geom = new Geo\ShapeZM\LineStringZM([
+            new Geo\ShapeZM\PointZM(10.0, 47.0, 700, 1792854692, $srid),
+            new Geo\ShapeZM\PointZM(10.1, 47.1, 800, 1792854700, $srid),
+            new Geo\ShapeZM\PointZM(10.2, 47.05, 750, 1792854710, $srid),
+        ], $srid);
+
+        $bbox = Geo\Utils::getBoundingPolygon($geom, $db);
+
+        $this->assertInstanceOf(Geo\Shape2D\Polygon::class, $bbox);
+    }
+
+    public function testGetBoundingPolygon_nonPolygonable_Point()
+    {
+        $db = ORM::instance()->getDbByUrl($_ENV['DB_POSTGRES_DB1']);
+
+        $srid = 4326;
+        $geom = new Geo\ShapeZM\LineStringZM([
+            new Geo\ShapeZM\PointZM(10.350817103669389, 47.66494244889441, 724.8205089135162, 1792854692, $srid),
+            new Geo\ShapeZM\PointZM(10.350817100945616, 47.664942450080375, 724.8205089135162, 1792854698, $srid),
+        ], $srid);
+
+        $bbox = Geo\Utils::getBoundingPolygon($geom, $db);
+
+        $this->assertInstanceOf(Geo\Shape2D\Polygon::class, $bbox);
+    }
+
+    public function testGetBoundingPolygon_nonPolygonable_LineString()
+    {
+        $db = ORM::instance()->getDbByUrl($_ENV['DB_POSTGRES_DB1']);
+
+        $srid = 4326;
+        $geom = new Geo\ShapeZM\LineStringZM([
+            new Geo\ShapeZM\PointZM(14.48601061287719, 49.064690133057034, 403.7716779938832, 1792916468, $srid),
+            new Geo\ShapeZM\PointZM(14.48601061299826, 49.064690134679005, 403.7716779938832, 1792916474, $srid),
+        ], $srid);
+
+        $bbox = Geo\Utils::getBoundingPolygon($geom, $db);
+
+        $this->assertInstanceOf(Geo\Shape2D\Polygon::class, $bbox);
+    }
 }

@@ -76,8 +76,61 @@ class Utils
         }
 
         $ewkt = $db->executeQuery($sql)->fetchOne();
-        /** @var Shape2D\Polygon */
-        return Shape2D3D4DFactory::createFromGeoEWKTString($ewkt);
+
+        $res = Shape2D3D4DFactory::createFromGeoEWKTString($ewkt);
+
+        if (!$res instanceof Shape2D\Polygon)
+        {
+            $epsilon = 0.00001;
+            $srid = $geom->getSRID();
+
+            if ($res instanceof Shape2D\Point) {
+                $minX = $res->getX() - $epsilon;
+                $maxX = $res->getX() + $epsilon;
+                $minY = $res->getY() - $epsilon;
+                $maxY = $res->getY() + $epsilon;
+
+                return self::_makeBoxPolygon($minX, $minY, $maxX, $maxY, $srid);
+            }
+
+            if ($res instanceof Shape2D\LineString) {
+                $xs = array_map(fn($p) => $p->getX(), $res->getPoints());
+                $ys = array_map(fn($p) => $p->getY(), $res->getPoints());
+
+                $minX = min($xs);
+                $maxX = max($xs);
+                $minY = min($ys);
+                $maxY = max($ys);
+
+                if ($minX === $maxX) {
+                    $minX -= $epsilon;
+                    $maxX += $epsilon;
+                }
+                if ($minY === $maxY) {
+                    $minY -= $epsilon;
+                    $maxY += $epsilon;
+                }
+
+                return self::_makeBoxPolygon($minX, $minY, $maxX, $maxY, $srid);
+            }
+
+            throw new \RuntimeException("ORM\\Geo\\Utils::getBoundingPolygon() the input resulted in " . get_class($res));
+        }
+
+        return $res;
+    }
+
+    private static function _makeBoxPolygon(float $minX, float $minY, float $maxX, float $maxY, int $srid): Shape2D\Polygon
+    {
+        return new Shape2D\Polygon([
+            new Shape2D\LineString([
+                new Shape2D\Point($minX, $minY, $srid),
+                new Shape2D\Point($minX, $maxY, $srid),
+                new Shape2D\Point($maxX, $maxY, $srid),
+                new Shape2D\Point($maxX, $minY, $srid),
+                new Shape2D\Point($minX, $minY, $srid), // closes the ring
+            ], $srid),
+        ], $srid);
     }
 
     /**
