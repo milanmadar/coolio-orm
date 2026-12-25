@@ -496,12 +496,8 @@ class ScaffoldCommand extends Command
                 } elseif($colType == 'boolean') {
                     $defValSrc = $colDefVal ? 'true' : 'false';
                 } elseif($colType == 'json' || $colType == 'jsonb' || $colType == 'json_array') {
-                    if($colDefVal === null) {
-                        $defValSrc = $colDefVal;
-                    } else {
-                        $decoded = json_decode($colDefVal, true) ?? [];
-                        $defValSrc = $this->exportShortArray($decoded);
-                    }
+                    $decoded = json_decode($colDefVal, true) ?? [];
+                    $defValSrc = $this->exportShortArray($decoded);
                 } else {
                     $defValSrc = $colDefVal;
                 }
